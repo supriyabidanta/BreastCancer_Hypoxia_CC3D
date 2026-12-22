@@ -31,7 +31,7 @@ r_protein_prod_rate = 0.000000048   # 4.8e**(-4) * 10[mcs/min] * 10**(-3)
 r_protein_deg_rate =  0.0000000068  # 6.8e**(-5) * 10[mcs/min] * 10**(-3)
 
 # necrosis model
-# we just freez cells
+# we just freeze cells (Freeze attribute of the Necrotic cell type in BC_Hypoxia.xml)
 
 class BC_HypoxiaSteppable(SteppableBasePy):
 
@@ -51,10 +51,17 @@ class BC_HypoxiaSteppable(SteppableBasePy):
             b_ki67 = (np.random.uniform() < 0.5)
             cell.dict['ki67int'] = int(b_ki67)
             cell.dict['ki67'] = b_ki67  # False is Ki67 negative, True is Ki67 positive
+            cell.dict['in_hypoxic_range'] = False
             cell.dict['time_hypoxia'] = 0
             cell.dict['red'] = 0
             cell.dict['green'] = 0
             # chemotaxis specified in xml
+
+    def signal_proliferation(self, cell):
+        """Ki67 negative cells turn positive at a fixed rate."""
+        if (not cell.dict['ki67']) and (np.random.uniform() < r_ki67_np_rate):
+            cell.dict['ki67'] = True
+            cell.dict['ki67int'] = 1
 
     def step(self, mcs):
         field = self.field.oxygen
@@ -62,39 +69,40 @@ class BC_HypoxiaSteppable(SteppableBasePy):
             # get cell surrounding oxygen level
             r_o2 = field[cell.xCOM, cell.yCOM, cell.zCOM]
 
+            # necrosis is permanent
+            if cell.type == self.NECROTIC:
+                continue
+
             # deterministic necrosis
             if (r_o2 < r_sigma_n):
                 cell.type = self.NECROTIC
-                cell.fluctAmpl = -1
-                cell.dict['ki67'] = None
+                cell.dict['ki67'] = False
                 cell.dict['ki67int'] = 0
+                continue
+
+            # permanent hypoxic gene switch
+            if cell.type == self.HYPOXIA:
+                continue
 
             # GFP non proliferating
-            elif (r_o2 < r_sigma_t):
+            if (r_o2 < r_sigma_t):
                 cell.type = self.GFP
-                cell.dict['ki67'] = cell.dict['ki67']
-                cell.dict['ki67int'] = int(cell.dict['ki67'])
 
-            # GFP proliferating or doomed for necrosis
+            # GFP proliferating or permanently hypoxic
             elif (r_o2 < r_sigma_h):
-                # 0.5 chance GFP proliferate or necrosis
-                if (np.random.uniform() < 0.5):
-                    cell.type = self.GFP
-                    if (not cell.dict['ki67']) and (np.random.uniform() < r_ki67_np_rate):
-                        cell.dict['ki67'] = True
-                        cell.dict['ki67int'] = 1
-                else:
-                    # permanent hypoxic gene switch
+                # 0.5 chance, drawn once each time a cell enters this oxygen range
+                if not cell.dict['in_hypoxic_range'] and (np.random.uniform() < 0.5):
                     cell.type = self.HYPOXIA
-                    cell.dict['ki67'] = cell.dict['ki67']
-                    cell.dict['ki67int'] = int(cell.dict['ki67'])
+                else:
+                    cell.type = self.GFP
+                    self.signal_proliferation(cell)
 
             # red cell - stay cool!
             else:
                 cell.type = self.DSRED
-                if (not cell.dict['ki67']) and (np.random.uniform() < r_ki67_np_rate):
-                    cell.dict['ki67'] = True
-                    cell.dict['ki67int'] = 1
+                self.signal_proliferation(cell)
+
+            cell.dict['in_hypoxic_range'] = (r_sigma_t <= r_o2 < r_sigma_h)
 
             # update the proteins
             if (cell.type == self.GFP):
@@ -133,5 +141,8 @@ class MitosisSteppable(MitosisSteppableBase):
             self.divide_cell_random_orientation(cell)
 
     def update_attributes(self):
+        # both daughter cells start Ki67 negative
+        self.parent_cell.dict['ki67'] = False
+        self.parent_cell.dict['ki67int'] = 0
         self.clone_parent_2_child()
 

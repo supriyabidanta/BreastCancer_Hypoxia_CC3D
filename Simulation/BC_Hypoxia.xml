@@ -8,7 +8,7 @@
    </Metadata>
 
    <!-- definition time: 1[mcs] = 1/10[min] = PhysiCell dt_mechanics -->
-   <!-- definition length: 1[px] = 1[um] -->
+   <!-- definition length: 1[px] = 2[um] -->
 
    <Potts>
       <!-- Basic properties of CPM (GGH) algorithm -->
@@ -16,15 +16,15 @@
       <Steps>78000000</Steps> <!-- 78000[mcs] = 7800[min] = 130[h] = 5.416667[d] * 10**(3)-->
       <Temperature>10.0</Temperature>
       <NeighborOrder>2</NeighborOrder>
-      <Boundary_x>Periodic</Boundary_x>
-      <Boundary_y>Periodic</Boundary_y>
+      <Boundary_x>NoFlux</Boundary_x>
+      <Boundary_y>NoFlux</Boundary_y>
 
    </Potts>
 
    <Plugin Name="CellType">
       <!-- Listing all cell types in the simulation -->
       <CellType TypeId="0" TypeName="Medium"/>
-      <CellType TypeId="1" TypeName="Necrotic"/>
+      <CellType TypeId="1" TypeName="Necrotic" Freeze=""/> <!-- necrotic cells do not move -->
       <CellType TypeId="2" TypeName="Hypoxia"/>
       <CellType TypeId="3" TypeName="GFP"/>
       <CellType TypeId="4" TypeName="DsRed"/>
@@ -97,13 +97,13 @@
       <DiffusionField Name="oxygen">
          <DiffusionData>
             <FieldName>oxygen</FieldName>
-            <GlobalDiffusionConstant>5.0</GlobalDiffusionConstant> <!-- 100000[um/min] = 50000[px/min] = 5000[px/min] * 10**(-3) -->
+            <GlobalDiffusionConstant>2.5</GlobalDiffusionConstant> <!-- 100000[um**2/min] = 25000[px**2/min] = 2500[px**2/mcs] * 10**(-3) -->
             <GlobalDecayConstant>0.00001</GlobalDecayConstant>  <!-- 0.1[1/min] = 0.01[1/mcs] * 10**(-3) -->
             <InitialConcentrationExpression>45.94</InitialConcentrationExpression>  <!-- 45.94[mmHg] -->
-            <DiffusionCoefficient CellType="Necrotic">5.0</DiffusionCoefficient>
-            <DiffusionCoefficient CellType="Hypoxia">5.0</DiffusionCoefficient>
-            <DiffusionCoefficient CellType="GFP">5.0</DiffusionCoefficient>
-            <DiffusionCoefficient CellType="DsRed">5.0</DiffusionCoefficient>
+            <DiffusionCoefficient CellType="Necrotic">2.5</DiffusionCoefficient>
+            <DiffusionCoefficient CellType="Hypoxia">2.5</DiffusionCoefficient>
+            <DiffusionCoefficient CellType="GFP">2.5</DiffusionCoefficient>
+            <DiffusionCoefficient CellType="DsRed">2.5</DiffusionCoefficient>
             <DecayCoefficient CellType="Necrotic">0.0</DecayCoefficient>  <!-- 10[1/min] = 1[1/mcs] * 10**(-3) -->
             <DecayCoefficient CellType="Hypoxia">0.001</DecayCoefficient>  <!-- 10[1/min] = 1[1/mcs] * 10**(-3) -->
             <DecayCoefficient CellType="GFP">0.001</DecayCoefficient>  <!-- 10[1/min] = 1[1/mcs] * 10**(-3) -->
@@ -126,14 +126,12 @@
                <ConstantValue PlanePosition="Min" Value="45.94"/>  <!-- 45.94 mmHG -->
                <ConstantValue PlanePosition="Max" Value="45.94"/>
                <!-- Other options are (examples): -->
-               <Periodic/>
                <!-- <ConstantDerivative PlanePosition="Min" Value="10.0"/> -->
             </Plane>
             <Plane Axis="Y">
                <ConstantValue PlanePosition="Min" Value="45.94"/>
                <ConstantValue PlanePosition="Max" Value="45.94"/>
                <!-- Other options are (examples): -->
-               <Periodic/>
                <!-- <ConstantDerivative PlanePosition="Min" Value="10.0"/> -->
             </Plane>
          </BoundaryConditions>
